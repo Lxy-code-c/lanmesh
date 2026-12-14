@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="LanMesh 局域网控制台 — 设备发现、服务台账、访问策略与扩展工具" />
+  <meta name="theme-color" content="#5b5bd6" />
+  <title>LanMesh 局域网控制台</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="stylesheet" href="/css/lan.css" />
+</head>
+<body>
+  <a class="skip-link" href="#view">跳到主内容</a>
+
+  <div id="boot" class="boot">
+    <div class="boot-inner">
+      <div class="boot-logo" aria-hidden="true"></div>
+      <div class="boot-text">正在加载 LanMesh 局域网控制台…</div>
+    </div>
+  </div>
+
+  <div id="app" hidden></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

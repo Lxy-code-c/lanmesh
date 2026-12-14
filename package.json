@@ -1,0 +1,16 @@
+{
+  "name": "lanmesh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "自托管局域网设备/服务/ACL 控制台，类 Tailscale 管理界面，零 npm 依赖",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/reset-db.js",
+    "smoke": "bash scripts/smoke.sh"
+  }
+}
