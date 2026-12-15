@@ -1,6 +1,6 @@
 {
   "name": "lanmesh",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "自托管局域网设备/服务/ACL 控制台，类 Tailscale 管理界面，零 npm 依赖",

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from './security.js';
+import { config } from './config.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = () => new Date().toISOString();
@@ -18,9 +19,18 @@ function device(db, data) {
   return id;
 }
 
-export function seedDatabase(db) {
+export function seedDatabase(db, adminPassword) {
   const insertUser = db.prepare('INSERT INTO users (email,name,role,password_hash,created_at) VALUES (?,?,?,?,?)');
-  insertUser.run('admin@demo.local', '林晓', 'admin', hashPassword('Admin@12345'), ago(60 * 24 * 60));
+  insertUser.run(config.adminEmail, config.adminName, 'admin', hashPassword(adminPassword), ago(60 * 24 * 60));
+
+  if (!config.demoMode) {
+    db.prepare('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)').run('scanCidr', '192.168.1.0/24');
+    db.prepare('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)').run('scanPorts', '22,80,443,445,3389,5900,8080,8000,5000,9100');
+    db.prepare('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)').run('siteName', 'LanMesh');
+    console.log('[seed] 非演示模式：只创建管理员账号，不写入演示设备与成员');
+    return;
+  }
+
   insertUser.run('member@demo.local', '陈默', 'member', hashPassword('Member@12345'), ago(45 * 24 * 60));
 
   const d = (data) => device(db, data);

@@ -1,4 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
+import { randomBytes } from 'node:crypto';
+import { config } from './config.js';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { seedDatabase } from './seed.js';
@@ -91,7 +93,17 @@ export function openDb(dbPath) {
   db = new DatabaseSync(dbPath);
   db.exec(SCHEMA);
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM users').get();
-  if (count === 0) seedDatabase(db);
+  if (count === 0) {
+    let adminPassword = config.adminPassword;
+    if (!adminPassword) {
+      if (config.demoMode) adminPassword = 'Admin@12345';
+      else {
+        adminPassword = randomBytes(12).toString('base64url');
+        config.generatedAdminPassword = adminPassword;
+      }
+    }
+    seedDatabase(db, adminPassword);
+  }
   return db;
 }
 

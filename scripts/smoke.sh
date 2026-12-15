@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 TMP_DIR="$(mktemp -d)"
 PORT="${SMOKE_PORT:-$((4200 + RANDOM % 500))}"
-export PORT DB_PATH="$TMP_DIR/smoke.db" DEMO_MODE=false NODE_ENV=test
+export PORT DB_PATH="$TMP_DIR/smoke.db" DEMO_MODE=true NODE_ENV=test
 
 node --disable-warning=ExperimentalWarning server.js >"$TMP_DIR/server.log" 2>&1 &
 SERVER_PID=$!
@@ -97,6 +97,9 @@ device_id = created["device"]["id"]
 
 status, updated = call("PATCH", f"/api/devices/{device_id}", {"notes": "updated", "status": "offline"})
 check("更新设备", status == 200 and updated["device"]["status"] == "offline")
+
+status, public_device = call("POST", "/api/devices", {"name": "公网设备", "ip": "8.8.8.8"})
+check("公网设备被拒绝", status == 422)
 
 status, conflict = call("POST", "/api/devices", {"name": "重复 IP", "ip": "192.168.99.9"})
 check("重复 IP 被拒绝", status == 422 and "ip" in (conflict.get("error", {}).get("fields") or {}))

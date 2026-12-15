@@ -33,6 +33,10 @@ export const config = {
   appName: env.APP_NAME || 'LanMesh 局域网控制台',
   env: env.NODE_ENV || 'development',
   sessionDays: Number(env.SESSION_DAYS || 7),
-  version: '1.0.0',
+  version: '1.0.1',
   demoMode: env.DEMO_MODE !== 'false',
+  adminEmail: env.ADMIN_EMAIL || 'admin@demo.local',
+  adminName: env.ADMIN_NAME || '林晓',
+  adminPassword: env.ADMIN_PASSWORD || '',
+  allowDemoRemote: env.ALLOW_DEMO_REMOTE === 'true',
 };

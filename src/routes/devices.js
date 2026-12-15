@@ -4,7 +4,7 @@ import { HttpError, readJson, sendJson } from '../http.js';
 import { logActivity } from '../db.js';
 import { requireAdmin, requireUser } from '../auth.js';
 import { oneOf, optionalText, text } from '../validate.js';
-import { DEFAULT_PORTS, parseCidr, parsePorts, scanNetwork, serviceScan, arpTable } from '../scan.js';
+import { DEFAULT_PORTS, isPrivateIp, parseCidr, parsePorts, scanNetwork, serviceScan, arpTable } from '../scan.js';
 
 const KINDS = ['desktop', 'laptop', 'server', 'router', 'nas', 'phone', 'printer', 'camera', 'iot', 'tv', 'other'];
 const STATUSES = ['online', 'offline', 'unknown'];
@@ -12,10 +12,14 @@ const SORT = { updatedAt: 'd.updated_at', name: 'd.name', ip: 'd.ip', status: 'd
 const IP_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 function safeIp(value, field = 'ip') {
-  if (!IP_RE.test(String(value || '')) || String(value).split('.').some((p) => Number(p) > 255)) {
+  const ip = String(value || '');
+  if (!IP_RE.test(ip) || ip.split('.').some((p) => Number(p) > 255)) {
     throw new HttpError(422, 'VALIDATION_ERROR', '请检查表单填写', { [field]: 'IP 地址格式不正确' });
   }
-  return String(value);
+  if (!isPrivateIp(ip)) {
+    throw new HttpError(422, 'VALIDATION_ERROR', '请检查表单填写', { [field]: '只支持私有 IPv4 地址' });
+  }
+  return ip;
 }
 
 function parseTags(value) {
@@ -207,6 +211,7 @@ export function registerDeviceRoutes(router) {
     const user = requireAdmin(req, ctx);
     const row = ctx.db.prepare('SELECT * FROM devices WHERE id = ?').get(req.params.id);
     if (!row) throw new HttpError(404, 'NOT_FOUND', '设备不存在');
+    if (!isPrivateIp(row.ip)) throw new HttpError(422, 'VALIDATION_ERROR', '只允许扫描私有 IPv4 设备');
     const body = await readJson(req).catch(() => ({}));
     const ports = parsePorts(body.ports || DEFAULT_PORTS);
     const services = await serviceScan(row.ip, ports);

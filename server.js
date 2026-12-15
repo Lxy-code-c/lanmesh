@@ -6,7 +6,18 @@ import { registerAuthRoutes } from './src/routes/auth.js';
 import { registerDeviceRoutes } from './src/routes/devices.js';
 import { registerNetworkRoutes } from './src/routes/network.js';
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '0:0:0:0:0:0:0:1']);
+if (!LOOPBACK_HOSTS.has(config.host) && config.demoMode && !config.allowDemoRemote) {
+  throw new Error('演示模式内置公开默认密码，不能监听非回环地址。请设置 ADMIN 真实密码并 DEMO_MODE=false；仅本地演示要远程访问时显式设 ALLOW_DEMO_REMOTE=true。');
+}
+
 const db = openDb(config.dbPath);
+if (config.generatedAdminPassword) {
+  console.log('');
+  console.log('  已生成随机管理员密码（只显示这一次，请立即保存）：');
+  console.log(`  ${config.adminEmail}  /  ${config.generatedAdminPassword}`);
+  console.log('');
+}
 const router = createRouter({ publicDir: config.publicDir, appName: config.appName });
 
 router.get('/api/health', async (req, res) => {
