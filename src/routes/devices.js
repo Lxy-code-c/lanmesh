@@ -8,7 +8,10 @@ import { DEFAULT_PORTS, isPrivateIp, parseCidr, parsePorts, scanNetwork, service
 
 const KINDS = ['desktop', 'laptop', 'server', 'router', 'nas', 'phone', 'printer', 'camera', 'iot', 'tv', 'other'];
 const STATUSES = ['online', 'offline', 'unknown'];
-const SORT = { updatedAt: 'd.updated_at', name: 'd.name', ip: 'd.ip', status: 'd.status', kind: 'd.kind' };
+const SORT = { updatedAt: 'd.updated_at', name: 'd.name', ip: 'd.ip', status: 'd.status', kind: 'd.kind', silent: 'd.last_seen' };
+// 「失联」判定：非在线，且距最后在线超过 N 天。last_seen 为空（从没在线过）不算失联，
+// 那是「刚录进来还没扫到」，混进来只会让列表一片红。
+const STALE_DAYS = 7;
 const IP_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 function safeIp(value, field = 'ip') {
@@ -27,14 +30,24 @@ function parseTags(value) {
   return String(value || '').split(/[,，\s]+/).map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 8);
 }
 
+function silentDays(row, now = Date.now()) {
+  if (!row.last_seen) return null;
+  const ts = Date.parse(row.last_seen);
+  if (Number.isNaN(ts)) return null;
+  return Math.max(0, Math.floor((now - ts) / 86400000));
+}
+
 function toDevice(row) {
   if (!row) return null;
+  const days = silentDays(row);
   return {
     id: row.id, name: row.name, hostname: row.hostname, ip: row.ip, mac: row.mac, os: row.os,
     kind: row.kind, status: row.status, dnsName: row.dns_name, tags: JSON.parse(row.tags || '[]'),
     notes: row.notes, services: JSON.parse(row.services || '[]'), isExitNode: Boolean(row.is_exit_node),
     subnetRoutes: JSON.parse(row.subnet_routes || '[]'), latencyMs: row.latency_ms, source: row.source,
     lastSeen: row.last_seen, createdAt: row.created_at, updatedAt: row.updated_at,
+    silentDays: days,
+    stale: days !== null && row.status !== 'online' && days >= STALE_DAYS,
   };
 }
 
@@ -78,13 +91,24 @@ export function registerDeviceRoutes(router) {
     if (status && STATUSES.includes(status)) { where.push('d.status = ?'); params.push(status); }
     const kind = q.get('kind');
     if (kind && KINDS.includes(kind)) { where.push('d.kind = ?'); params.push(kind); }
+    // 失联筛选：stale=7 表示「非在线且 7 天以上没出现过」。
+    // 从没在线过的设备（last_seen 为空）不算失联，否则刚建完台账全是红的。
+    const stale = Number(q.get('stale') || 0);
+    if (Number.isFinite(stale) && stale > 0) {
+      where.push("d.status <> 'online' AND d.last_seen IS NOT NULL AND julianday('now') - julianday(d.last_seen) >= ?");
+      params.push(Math.min(3650, Math.floor(stale)));
+    }
     const page = Math.max(1, Number(q.get('page') || 1) || 1);
     const pageSize = Math.min(100, Math.max(1, Number(q.get('pageSize') || 20) || 20));
-    const sort = SORT[q.get('sort')] || SORT.updatedAt;
-    const order = q.get('order') === 'asc' ? 'ASC' : 'DESC';
+    const sortKey = q.get('sort');
+    const sort = SORT[sortKey] || SORT.updatedAt;
+    // silent 排序固定「最久没见的在前」，并且从没在线过的排最后：
+    // 让按“最久没响应”排序时给出确定答案，而不是随 order 参数翻来翻去。
+    const order = sortKey === 'silent' ? 'ASC' : q.get('order') === 'asc' ? 'ASC' : 'DESC';
+    const nullsLast = sortKey === 'silent' ? 'd.last_seen IS NULL, ' : '';
     const sql = `SELECT d.* FROM devices d ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
     const total = ctx.db.prepare(`SELECT COUNT(*) AS c FROM (${sql})`).get(...params).c;
-    const rows = ctx.db.prepare(`${sql} ORDER BY ${sort} ${order} LIMIT ? OFFSET ?`).all(...params, pageSize, (page - 1) * pageSize);
+    const rows = ctx.db.prepare(`${sql} ORDER BY ${nullsLast}${sort} ${order} LIMIT ? OFFSET ?`).all(...params, pageSize, (page - 1) * pageSize);
     sendJson(res, 200, { items: rows.map(toDevice), total, page, pageSize });
   });
 

@@ -152,6 +152,25 @@ check("删除 ACL", status == 200)
 status, removed_device = call("DELETE", f"/api/devices/{device_id}")
 check("删除设备", status == 200)
 
+# 失联筛选：只要非在线、且距最后在线 ≥7 天的设备；从没在线过的不算
+status, stale = call("GET", "/api/devices?stale=7&pageSize=100")
+check("失联 7 天筛选", status == 200 and stale["total"] >= 1 and all(
+    item["stale"] and item["status"] != "online" and item["silentDays"] >= 7 for item in stale["items"]),
+    json.dumps([(i["name"], i["silentDays"], i["status"]) for i in stale.get("items", [])], ensure_ascii=False))
+
+status, all_devices = call("GET", "/api/devices?pageSize=100")
+check("失联标记与筛选一致", all(
+    (item["stale"] == (item["status"] != "online" and item["silentDays"] is not None and item["silentDays"] >= 7))
+    for item in all_devices["items"]))
+
+# 按「最久没响应」排序：last_seen 升序，从没在线过的（last_seen 为空）排最后
+status, bysilent = call("GET", "/api/devices?sort=silent&pageSize=100")
+seen = [i["lastSeen"] for i in bysilent["items"]]
+known = [t for t in seen if t]
+nulls_at_end = all(t is None for t in seen[len(known):])
+check("最久没响应排序", status == 200 and known == sorted(known) and nulls_at_end,
+      str(seen[:4]))
+
 call("POST", "/api/auth/logout")
 status, after = call("GET", "/api/auth/me")
 check("退出后会话失效", status == 401)

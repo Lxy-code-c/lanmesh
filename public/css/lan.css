@@ -44,6 +44,7 @@
 .status-pill.online{background:rgba(16,185,129,.11);color:#047857}
 .status-pill.offline{background:rgba(148,163,184,.14);color:var(--text-secondary)}
 .status-pill.unknown{background:rgba(245,158,11,.14);color:#b45309}
+.stale-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(239,68,68,.12);color:#b91c1c;white-space:nowrap}
 .activity-list{padding:10px 16px 16px;display:flex;flex-direction:column;gap:12px}
 .activity-item{display:flex;gap:10px;align-items:flex-start}
 .activity-dot{width:26px;height:26px;border-radius:8px;background:var(--bg-inset);color:var(--text-muted);display:grid;place-items:center;flex:none}

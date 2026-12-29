@@ -14,7 +14,10 @@ function device(db, data) {
     id, data.name, data.hostname || '', data.ip, data.mac || '', data.os || '', data.kind,
     data.status || 'online', data.dns || '', JSON.stringify(data.tags || []), data.notes || '',
     JSON.stringify(data.services || []), data.exit ? 1 : 0, JSON.stringify(data.routes || []),
-    data.latency ?? 4, 'demo', data.status === 'offline' ? ago(600) : ago(1), ago(2400), now(),
+    data.latency ?? 4, 'demo',
+    // silentDays 用来演示「失联多久」：给了就按天回拨，否则离线 10 小时 / 在线 1 分钟
+    data.silentDays ? ago(data.silentDays * 24 * 60) : data.status === 'offline' ? ago(600) : ago(1),
+    ago(2400), now(),
   );
   return id;
 }
@@ -38,6 +41,8 @@ export function seedDatabase(db, adminPassword) {
   const desk = d({ name: '工作台式机', hostname: 'studio-pc', ip: '192.168.1.10', mac: '3C:7C:3F:AA:BB:01', os: 'Windows 11 23H2', kind: 'desktop', dns: 'studio.lan', tags: ['admin', 'work'], services: [{ port: 3389, proto: 'tcp', name: '远程桌面', state: 'open' }, { port: 445, proto: 'tcp', name: 'SMB', state: 'open' }], latency: 2, notes: '主要开发机，开了 RDP' });
   const mac = d({ name: 'MacBook Pro', hostname: 'mbp-14', ip: '192.168.1.23', mac: 'F0:18:98:CC:DD:02', os: 'macOS 15.2', kind: 'laptop', dns: 'mbp.lan', tags: ['work'], services: [{ port: 22, proto: 'tcp', name: 'SSH', state: 'open' }, { port: 5900, proto: 'tcp', name: '屏幕共享', state: 'open' }], latency: 6 });
   d({ name: '备用手提', hostname: 'old-thinkpad', ip: '192.168.1.35', mac: '54:EE:75:33:44:05', os: 'Windows 10 LTSC', kind: 'laptop', tags: ['lab'], status: 'offline', latency: null, notes: '放假才开机' });
+  // 一台真的很久没出现的设备：用来演示「失联 N 天」筛选（离线 45 天）
+  d({ name: '老款 iPad', hostname: 'ipad-air2', ip: '192.168.1.88', mac: 'A4:83:E7:11:22:33', os: 'iPadOS 15', kind: 'other', tags: ['old'], status: 'offline', silentDays: 45, latency: null, notes: '早就收进抽屉了，留着台账' });
   const nas = d({ name: '家庭 NAS', hostname: 'nas', ip: '192.168.1.40', mac: '24:5E:BE:55:66:07', os: 'TrueNAS Scale', kind: 'nas', dns: 'nas.lan', tags: ['storage', 'infra'], services: [{ port: 445, proto: 'tcp', name: 'SMB 共享', state: 'open' }, { port: 5000, proto: 'tcp', name: 'Web 管理', state: 'open' }, { port: 22, proto: 'tcp', name: 'SSH', state: 'open' }], latency: 3, routes: ['192.168.1.0/24'], notes: '4×8TB，存照片与备份' });
   const srv = d({ name: 'Ubuntu 实验机', hostname: 'lab-ubuntu', ip: '192.168.1.50', mac: '52:54:00:77:88:09', os: 'Ubuntu 24.04 LTS', kind: 'server', dns: 'lab.lan', tags: ['lab', 'admin'], services: [{ port: 22, proto: 'tcp', name: 'SSH', state: 'open' }, { port: 3000, proto: 'tcp', name: '开发服务', state: 'open' }, { port: 8080, proto: 'tcp', name: 'HTTP', state: 'open' }], latency: 4, notes: '跑 Docker 与定时任务' });
   d({ name: 'Raspberry Pi', hostname: 'pi-node', ip: '192.168.1.61', mac: 'DC:A6:32:99:AA:0B', os: 'Debian 12', kind: 'server', dns: 'pi.lan', tags: ['iot', 'lab'], services: [{ port: 22, proto: 'tcp', name: 'SSH', state: 'open' }, { port: 8123, proto: 'tcp', name: 'Home Assistant', state: 'open' }], latency: 8 });

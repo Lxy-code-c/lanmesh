@@ -7,7 +7,7 @@ const KINDS = [
   ['iot', 'IoT'], ['tv', '电视'], ['other', '其他'],
 ];
 const KIND_ICON = { desktop: 'grid', laptop: 'briefcase', server: 'database', router: 'layers', nas: 'database', phone: 'user', printer: 'inbox', camera: 'eye', iot: 'sparkles', tv: 'eye', other: 'layers' };
-const state = { q: '', status: '', kind: '', page: 1, pageSize: 20, sort: 'updatedAt', order: 'desc' };
+const state = { q: '', status: '', kind: '', stale: '', page: 1, pageSize: 20, sort: 'updatedAt', order: 'desc' };
 
 function kindLabel(kind) {
   return KINDS.find(([value]) => value === kind)?.[1] || kind;
@@ -151,7 +151,7 @@ export async function mount(root) {
               <td>${kindLabel(d.kind)}</td>
               <td><span class="status-pill ${d.status}"><span class="status-dot ${d.status}"></span>${d.status === 'online' ? '在线' : d.status === 'offline' ? '离线' : '未知'}</span></td>
               <td>${d.services.length ? `<span class="service-count">${d.services.length} 个</span>` : '<span class="cell-sub">无</span>'}</td>
-              <td>${d.lastSeen ? esc(relativeTime(d.lastSeen)) : '—'}</td>
+              <td>${d.lastSeen ? esc(relativeTime(d.lastSeen)) : '—'}${d.stale ? ` <span class="stale-tag" title="超过 7 天没有响应">失联 ${d.silentDays} 天</span>` : ''}</td>
               <td><button class="icon-btn" data-open="${esc(d.id)}" aria-label="查看 ${esc(d.name)}">${icon('chevronRight', 16)}</button></td>
             </tr>`).join('')}</tbody>
         </table></div>
@@ -189,6 +189,11 @@ export async function mount(root) {
         <label class="search-field">${icon('search', 15)}<input class="input" data-q placeholder="搜索名称、IP、系统、标签" value="${esc(state.q)}"></label>
         <select class="input" data-status><option value="">全部状态</option><option value="online" ${state.status === 'online' ? 'selected' : ''}>在线</option><option value="offline" ${state.status === 'offline' ? 'selected' : ''}>离线</option><option value="unknown" ${state.status === 'unknown' ? 'selected' : ''}>未知</option></select>
         <select class="input" data-kind><option value="">全部类型</option>${KINDS.map(([v, l]) => `<option value="${v}" ${state.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <select class="input" data-stale title="按最后在线时间筛出很久没响应的设备">
+          <option value="">最后在线：不限</option>
+          <option value="7" ${state.stale === '7' ? 'selected' : ''}>失联 7 天以上</option>
+          <option value="30" ${state.stale === '30' ? 'selected' : ''}>失联 30 天以上</option>
+        </select>
         <span class="toolbar-spacer"></span><span class="muted-text" data-count></span>
       </div>
       <div data-list><div class="muted-text" style="padding:24px">加载中…</div></div>
@@ -201,5 +206,6 @@ export async function mount(root) {
   });
   root.querySelector('[data-status]').addEventListener('change', (event) => { state.status = event.target.value; state.page = 1; load(); });
   root.querySelector('[data-kind]').addEventListener('change', (event) => { state.kind = event.target.value; state.page = 1; load(); });
+  root.querySelector('[data-stale]').addEventListener('change', (event) => { state.stale = event.target.value; state.page = 1; load(); });
   await load();
 }
